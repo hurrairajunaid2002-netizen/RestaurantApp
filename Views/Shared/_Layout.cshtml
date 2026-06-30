@@ -1,0 +1,77 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CravingHub Premium Suite</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        /* Force reset to completely strip out default template constraints */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            /* Premium High-Fidelity Sunset Mesh Gradient */
+            background: linear-gradient(-45deg, #ff7e5f, #feb47b, #86e3ce, #d4a5a5);
+            background-size: 400% 400%;
+            animation: vibrantGradient 16s ease infinite;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        /* Fixed using @@ to escape the Razor compiler block engine */
+        @@keyframes vibrantGradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .premium-header {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 1.25rem 0;
+        }
+
+        .brand-text {
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.5px;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.06);
+        }
+
+        .main-workspace-container {
+            padding: 3rem 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="premium-header shadow-sm mb-2">
+        <div class="container d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-fire-burner text-white fs-3"></i>
+                <span class="fs-3 brand-text">CravingHub Kitchen</span>
+            </div>
+            <span class="badge bg-white text-dark py-2 px-3 rounded-pill fw-bold shadow-sm">
+                <i class="fa-solid fa-circle text-success me-1"></i> Live POS Panel
+            </span>
+        </div>
+    </header>
+
+    <div class="container main-workspace-container">
+        @RenderBody()
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

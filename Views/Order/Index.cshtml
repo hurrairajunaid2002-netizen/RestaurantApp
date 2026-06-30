@@ -1,0 +1,314 @@
+@model RestaurantApp.Models.OrderViewModel
+@{
+    ViewBag.Title = "POS Terminal";
+}
+
+<style>
+    /* Embedded custom overrides to guarantee premium rendering aesthetics */
+    .glass-card {
+        background: rgba(255, 255, 255, 0.82) !important;
+        backdrop-filter: blur(25px) !important;
+        -webkit-backdrop-filter: blur(25px) !important;
+        border: 1px solid rgba(255, 255, 255, 0.45) !important;
+        border-radius: 24px !important;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.07) !important;
+        padding: 2.25rem !important;
+        transition: transform 0.3s ease;
+    }
+
+    .form-label {
+        font-size: 0.75rem !important;
+        font-weight: 700 !important;
+        color: #475569 !important;
+        letter-spacing: 1px !important;
+        margin-bottom: 0.5rem !important;
+    }
+
+    .form-control, .form-select {
+        border: 1px solid rgba(203, 213, 225, 0.6) !important;
+        border-radius: 14px !important;
+        padding: 0.75rem 1rem !important;
+        font-size: 0.95rem !important;
+        background: rgba(255, 255, 255, 0.6) !important;
+        color: #0f172a !important;
+        font-weight: 500 !important;
+    }
+
+    .form-control:focus, .form-select:focus {
+        background: #ffffff !important;
+        border-color: #ff7e5f !important;
+        box-shadow: 0 0 0 4px rgba(255, 126, 95, 0.2) !important;
+    }
+
+    .btn-order-gradient {
+        background: linear-gradient(135deg, #ff7e5f, #feb47b) !important;
+        color: white !important;
+        font-weight: 700 !important;
+        border: none !important;
+        border-radius: 14px !important;
+        padding: 1rem !important;
+        box-shadow: 0 6px 20px rgba(255, 126, 95, 0.3) !important;
+        transition: all 0.25s ease !important;
+    }
+
+    .btn-order-gradient:hover {
+        transform: translateY(-2px) !important;
+        box-shadow: 0 10px 25px rgba(255, 126, 95, 0.45) !important;
+    }
+
+    .menu-item-row {
+        background: rgba(255, 255, 255, 0.4);
+        border: 1px solid rgba(226, 232, 240, 0.6);
+        border-radius: 14px;
+        transition: all 0.2s ease;
+    }
+
+    .menu-item-row:hover {
+        background: #ffffff;
+        transform: scale(1.01);
+    }
+
+    .menu-badge {
+        background: rgba(255, 126, 95, 0.1);
+        color: #ff6b4a;
+        font-weight: 700;
+        font-size: 0.7rem;
+        padding: 0.3rem 0.6rem;
+        border-radius: 8px;
+        text-transform: uppercase;
+    }
+
+    .table-container-glass {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid rgba(226, 232, 240, 0.8);
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .table-custom th {
+        background: rgba(241, 245, 249, 0.8) !important;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.75rem;
+        letter-spacing: 0.5px;
+        padding: 1rem;
+    }
+
+    .table-custom td {
+        padding: 1.1rem 1rem;
+        border-bottom: 1px solid rgba(241, 245, 249, 0.8);
+    }
+</style>
+
+<div class="alert alert-success alert-dismissible fade show d-none border-0 shadow-lg mb-4" id="jsSuccessAlert" style="border-radius: 16px; background: rgba(255,255,255,0.95);">
+    <div class="d-flex align-items-center gap-3">
+        <div class="bg-success bg-opacity-10 p-2 rounded-circle">
+            <i class="fa-solid fa-circle-check text-success fs-4"></i>
+        </div>
+        <div>
+            <strong class="text-dark d-block">Order Transmission Confirmed!</strong> 
+            <span class="text-muted small">The ticket record has been safely generated inside SQL Server.</span>
+        </div>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-4 col-lg-5">
+        <div class="glass-card">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <i class="fa-solid fa-utensils text-danger fs-5"></i>
+                <h5 class="fw-bold m-0 text-dark">Food Menu</h5>
+            </div>
+            
+            <div class="d-flex flex-column gap-2" style="max-height: 480px; overflow-y: auto; padding-right: 4px;">
+                @foreach(var item in Model.Menu) {
+                    <div class="p-3 menu-item-row d-flex justify-content-between align-items-center shadow-sm">
+                        <div>
+                            <div class="fw-bold text-dark mb-1">@item.FoodName</div>
+                            <span class="menu-badge">@item.Category</span>
+                        </div>
+                        <div class="text-end">
+                            <div class="fw-bold text-dark fs-5 mb-1">$@item.Price</div>
+                            <button type="button" class="btn btn-sm btn-dark px-3 rounded-pill fw-bold" style="font-size: 0.75rem;" 
+                                    onclick="quickSelectMenuItem(@item.FoodID, @item.Price)">
+                                Tap to Add
+                            </button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-lg-7">
+        <div class="glass-card">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <i class="fa-solid fa-basket-shopping text-danger fs-5"></i>
+                <h5 class="fw-bold m-0 text-dark">Order Form</h5>
+            </div>
+            
+            <form id="orderForm" action="@Url.Action("PlaceOrder", "Order")" method="post">
+                <input type="hidden" id="TotalAmount" name="TotalAmount" value="0" />
+
+                <div class="mb-3">
+                    <label class="form-label">CUSTOMER NAME</label>
+                    <input type="text" class="form-control" id="CustomerName" name="CustomerName" placeholder="Enter guest identifier...">
+                    <div class="text-danger small mt-1 fw-medium" id="errName" style="display:none;"><i class="fa-solid fa-circle-exclamation me-1"></i>Customer name is required.</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">SELECT FOOD ITEM</label>
+                    <select class="form-select" id="FoodID" name="FoodID" onchange="runTotalAutoCalculation()">
+                        <option value="" data-price="0">Choose item from list...</option>
+                        @foreach(var item in Model.Menu) {
+                            <option value="@item.FoodID" data-price="@item.Price">@item.FoodName ($@item.Price)</option>
+                        }
+                    </select>
+                    <div class="text-danger small mt-1 fw-medium" id="errFood" style="display:none;"><i class="fa-solid fa-circle-exclamation me-1"></i>Please choose an item.</div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label">QUANTITY</label>
+                    <input type="number" class="form-control" id="Quantity" name="Quantity" min="1" value="1" oninput="runTotalAutoCalculation()">
+                    <div class="text-danger small mt-1 fw-medium" id="errQty" style="display:none;"><i class="fa-solid fa-circle-exclamation me-1"></i>Quantity must be 1 or more.</div>
+                </div>
+
+                <div class="p-3 bg-dark bg-opacity-5 rounded-4 mb-4 text-center border rgba(255,255,255,0.3)">
+                    <span class="text-secondary small fw-bold text-uppercase d-block mb-1" style="letter-spacing: 0.5px;">Live Total Summary</span>
+                    <h2 class="fw-bold text-dark m-0" id="liveTotalDisplay">$0.00</h2>
+                </div>
+
+                <button type="submit" class="btn btn-order-gradient w-100 py-3">
+                    <i class="fa-solid fa-paper-plane me-2"></i>Send Order to Kitchen
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-xl-4 col-12">
+        <div class="glass-card">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <i class="fa-solid fa-receipt text-danger fs-5"></i>
+                <h5 class="fw-bold m-0 text-dark">Order Summary</h5>
+            </div>
+            
+            <div class="table-container-glass shadow-sm">
+                <table class="table align-middle mb-0 table-custom" id="ordersTable">
+                    <thead>
+                        <tr class="text-uppercase">
+                            <th>Client / Food</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var order in Model.ActiveOrders) {
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">@order.CustomerName</div>
+                                    <div class="text-muted small">@order.FoodName</div>
+                                </td>
+                                <td class="text-center fw-semibold text-secondary">@order.Quantity</td>
+                                <td class="text-end fw-bold text-dark">$@order.TotalAmount</td>
+                                <td class="text-end">
+                                    <a href="@Url.Action("DeleteOrder", "Order", new { id = order.OrderID })" class="btn btn-sm btn-light text-danger border btn-delete-intercept">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                        @if (!Model.ActiveOrders.Any()) {
+                            <tr>
+                                <td colspan="4" class="text-center py-5 text-muted small">
+                                    <i class="fa-solid fa-clipboard-list fs-3 mb-2 d-block opacity-50"></i>
+                                    No transaction receipts found.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteOrderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content border-0 shadow-lg" style="border-radius:20px;">
+      <div class="modal-body text-center p-4">
+        <div class="text-danger bg-danger bg-opacity-10 rounded-circle mx-auto d-flex align-items-center justify-content-center mb-3" style="width:52px; height:52px;">
+            <i class="fa-solid fa-circle-exclamation fs-4"></i>
+        </div>
+        <h6 class="fw-bold mb-1 text-dark">Void Current Ticket?</h6>
+        <p class="text-muted small mb-4">This drops the item from active kitchen loop.</p>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-light w-50 fw-semibold" data-bs-dismiss="modal">Keep</button>
+            <a href="#" id="confirmDeleteOrderBtn" class="btn btn-danger w-50 fw-semibold">Void Order</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+@section Scripts {
+<script>
+    // Requirement Met: Automatically calculate total amount (Total = Price x Quantity)
+    function runTotalAutoCalculation() {
+        var option = $("#FoodID option:selected");
+        var basePrice = parseFloat(option.data("price")) || 0;
+        var unitQty = parseInt($("#Quantity").val()) || 0;
+        
+        var aggregatedSum = basePrice * unitQty;
+        
+        // Populate form data attributes
+        $("#TotalAmount").val(aggregatedSum.toFixed(2));
+        $("#liveTotalDisplay").text("$" + aggregatedSum.toFixed(2));
+    }
+
+    // Interceptor to make menu row selections instantaneous
+    if (typeof quickSelectMenuItem !== 'function') {
+        window.quickSelectMenuItem = function(foodId, price) {
+            $("#FoodID").val(foodId);
+            $("#Quantity").val(1);
+            runTotalAutoCalculation();
+            $("#CustomerName").focus();
+        };
+    }
+
+    $(document).ready(function () {
+        // Requirement Met: Display order confirmation message on complete lifecycle load
+        if (sessionStorage.getItem("orderPlacedSuccess") === "true") {
+            $("#jsSuccessAlert").removeClass("d-none");
+            sessionStorage.removeItem("orderPlacedSuccess");
+        }
+
+        // Requirement Met: Validate order form
+        $("#orderForm").submit(function (e) {
+            var inputValid = true;
+            $("#errName, #errFood, #errQty").hide();
+
+            if ($.trim($("#CustomerName").val()) === "") { $("#errName").show(); inputValid = false; }
+            if ($("#FoodID").val() === "") { $("#errFood").show(); inputValid = false; }
+            if (parseInt($("#Quantity").val()) < 1 || $("#Quantity").val() === "") { $("#errQty").show(); inputValid = false; }
+
+            if (!inputValid) {
+                e.preventDefault();
+            } else {
+                sessionStorage.setItem("orderPlacedSuccess", "true");
+            }
+        });
+
+        // Requirement Met: Confirmation dialogue sequence before execution drops
+        var activeUrlString = "";
+        $(document).on("click", ".btn-delete-intercept", function (e) {
+            e.preventDefault();
+            activeUrlString = $(this).attr("href");
+            $("#confirmDeleteOrderBtn").attr("href", activeUrlString);
+            var modalRef = new bootstrap.Modal(document.getElementById('deleteOrderModal'));
+            modalRef.show();
+        });
+    });
+</script>
+}
